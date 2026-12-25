@@ -1139,7 +1139,7 @@ void panel_toplevel_pop_autohide_disabler(PanelToplevel* toplevel)
 		panel_toplevel_queue_auto_hide (toplevel);
 }
 
-static gboolean panel_toplevel_get_autohide_disabled(PanelToplevel* toplevel)
+gboolean panel_toplevel_get_autohide_disabled(PanelToplevel* toplevel)
 {
 	return toplevel->priv->n_autohide_disablers > 0 ? TRUE : FALSE;
 }
@@ -1404,7 +1404,7 @@ static void panel_toplevel_update_hide_buttons(PanelToplevel* toplevel)
 	}
 }
 
-static gboolean panel_toplevel_contains_pointer(PanelToplevel* toplevel)
+gboolean panel_toplevel_contains_pointer(PanelToplevel* toplevel)
 {
 	GdkDisplay *display;
 	GdkScreen  *screen;
@@ -3893,6 +3893,28 @@ panel_toplevel_auto_unhide_timeout_handler (PanelToplevel *toplevel)
 	toplevel->priv->unhide_timeout = 0;
 
 	return FALSE;
+}
+
+void
+panel_toplevel_cancel_auto_hide (PanelToplevel *toplevel)
+{
+	g_return_if_fail (PANEL_IS_TOPLEVEL (toplevel));
+
+	if (toplevel->priv->hide_timeout) {
+		g_source_remove (toplevel->priv->hide_timeout);
+		toplevel->priv->hide_timeout = 0;
+	}
+}
+
+void
+panel_toplevel_cancel_auto_unhide (PanelToplevel *toplevel)
+{
+	g_return_if_fail (PANEL_IS_TOPLEVEL (toplevel));
+
+	if (toplevel->priv->unhide_timeout) {
+		g_source_remove (toplevel->priv->unhide_timeout);
+		toplevel->priv->unhide_timeout = 0;
+	}
 }
 
 void
