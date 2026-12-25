@@ -141,9 +141,13 @@ void                 panel_toplevel_hide                   (PanelToplevel       
 void                 panel_toplevel_unhide                 (PanelToplevel       *toplevel);
 void                 panel_toplevel_queue_auto_hide        (PanelToplevel       *toplevel);
 void                 panel_toplevel_queue_auto_unhide      (PanelToplevel       *toplevel);
+void                 panel_toplevel_cancel_auto_hide       (PanelToplevel       *toplevel);
+void                 panel_toplevel_cancel_auto_unhide     (PanelToplevel       *toplevel);
 void                 panel_toplevel_queue_initial_unhide   (PanelToplevel       *toplevel);
 void                 panel_toplevel_push_autohide_disabler (PanelToplevel       *toplevel);
 void                 panel_toplevel_pop_autohide_disabler  (PanelToplevel       *toplevel);
+gboolean             panel_toplevel_get_autohide_disabled (PanelToplevel       *toplevel);
+gboolean             panel_toplevel_contains_pointer       (PanelToplevel       *toplevel);
 
 void                 panel_toplevel_set_auto_hide          (PanelToplevel       *toplevel,
 							    gboolean             autohide);

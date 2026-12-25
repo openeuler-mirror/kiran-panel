@@ -24,6 +24,7 @@
 #include "panel-profile.h"
 #include "panel-config-global.h"
 #include "panel-shell.h"
+#include "panel-autohide-controller.h"
 #include "panel-multiscreen.h"
 #include "panel-session.h"
 #include "panel-schemas.h"
@@ -167,6 +168,8 @@ main (int argc, char **argv)
 	panel_global_config_load ();
 	panel_lockdown_init ();
 	panel_profile_load ();
+
+	panel_autohide_controller_init ();
 
 	/*add forbidden lists to ALL panels*/
 	g_slist_foreach (panels,
