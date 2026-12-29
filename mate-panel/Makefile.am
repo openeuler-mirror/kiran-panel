@@ -38,6 +38,7 @@ panel_sources = \
 	panel-applet-frame.c \
 	panel-applets-manager.c \
 	panel-shell.c \
+	panel-autohide-controller.c \
 	panel-background.c \
 	panel-background-monitor.c \
 	panel-stock-icons.c \
@@ -92,6 +93,7 @@ panel_headers = \
 	panel-applet-frame.h \
 	panel-applets-manager.h \
 	panel-shell.h \
+	panel-autohide-controller.h \
 	panel-background.h \
 	panel-background-monitor.h \
 	panel-stock-icons.h \
