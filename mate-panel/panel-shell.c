@@ -36,10 +36,97 @@
 #include "panel-session.h"
 
 #include "panel-shell.h"
+#include "panel-autohide-controller.h"
 
-#define PANEL_DBUS_SERVICE "org.mate.Panel"
+#define PANEL_DBUS_SERVICE "org.kiran.Panel"
+#define PANEL_DBUS_OBJECT_PATH "/org/kiran/Panel"
+#define PANEL_DBUS_INTERFACE "org.kiran.Panel"
 
 static GDBusConnection *dbus_connection = NULL;
+static guint            dbus_registration_id = 0;
+static GDBusNodeInfo   *dbus_introspection_data = NULL;
+
+/* DBus 接口描述：供 touchegg 等外部手势工具控制面板显隐 */
+static const gchar introspection_xml[] =
+	"<node>"
+	  "<interface name='" PANEL_DBUS_INTERFACE "'>"
+	    "<method name='Show'>"
+	      "<arg name='changed' type='b' direction='out'/>"
+	    "</method>"
+	    "<method name='Hide'>"
+	      "<arg name='changed' type='b' direction='out'/>"
+	    "</method>"
+	  "</interface>"
+	"</node>";
+
+static void
+panel_shell_handle_method_call (GDBusConnection       *connection,
+				const gchar           *sender,
+				const gchar           *object_path,
+				const gchar           *interface_name,
+				const gchar           *method_name,
+				GVariant              *parameters,
+				GDBusMethodInvocation *invocation,
+				gpointer               user_data)
+{
+	if (g_strcmp0 (method_name, "Show") == 0) {
+		g_dbus_method_invocation_return_value (
+			invocation,
+			g_variant_new ("(b)", panel_autohide_controller_show ()));
+	} else if (g_strcmp0 (method_name, "Hide") == 0) {
+		g_dbus_method_invocation_return_value (
+			invocation,
+			g_variant_new ("(b)", panel_autohide_controller_hide ()));
+	} else {
+		g_dbus_method_invocation_return_error (
+			invocation,
+			G_DBUS_ERROR,
+			G_DBUS_ERROR_UNKNOWN_METHOD,
+			"Unknown method %s", method_name);
+	}
+}
+
+static const GDBusInterfaceVTable interface_vtable = {
+	panel_shell_handle_method_call,
+	NULL,
+	NULL
+};
+
+/* 复用已获取的 org.kiran.Panel 名称，在其下注册 /org/kiran/Panel 对象 */
+static void
+panel_shell_register_dbus_object (void)
+{
+	GError *error = NULL;
+
+	if (dbus_connection == NULL || dbus_registration_id != 0)
+		return;
+
+	if (dbus_introspection_data == NULL) {
+		dbus_introspection_data =
+			g_dbus_node_info_new_for_xml (introspection_xml, &error);
+		if (dbus_introspection_data == NULL) {
+			g_warning ("Cannot register panel DBus interface: %s",
+				   error ? error->message : "unknown error");
+			if (error)
+				g_error_free (error);
+			return;
+		}
+	}
+
+	dbus_registration_id =
+		g_dbus_connection_register_object (dbus_connection,
+						   PANEL_DBUS_OBJECT_PATH,
+						   dbus_introspection_data->interfaces[0],
+						   &interface_vtable,
+						   NULL, NULL, &error);
+	if (dbus_registration_id == 0) {
+		g_warning ("Cannot register panel DBus object %s: %s",
+			   PANEL_DBUS_OBJECT_PATH,
+			   error ? error->message : "unknown error");
+		if (error)
+			g_error_free (error);
+	}
+}
 
 static void
 panel_shell_on_name_lost (GDBusConnection *connection,
@@ -61,6 +148,17 @@ panel_shell_on_name_lost (GDBusConnection *connection,
 static void
 panel_shell_cleanup (gpointer data)
 {
+	if (dbus_connection != NULL && dbus_registration_id != 0) {
+		g_dbus_connection_unregister_object (dbus_connection,
+						      dbus_registration_id);
+		dbus_registration_id = 0;
+	}
+
+	if (dbus_introspection_data != NULL) {
+		g_dbus_node_info_unref (dbus_introspection_data);
+		dbus_introspection_data = NULL;
+	}
+
 	if (dbus_connection != NULL) {
 		g_object_unref (dbus_connection);
 		dbus_connection = NULL;
@@ -141,6 +239,9 @@ panel_shell_register (gboolean replace)
 	}
 
 register_out:
+
+	if (retval)
+		panel_shell_register_dbus_object ();
 
 	if (!retval) {
 		panel_session_do_not_restart ();
